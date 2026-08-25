@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>泳池水质风险评估系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", SimHei, sans-serif;
+        }
+        body {
+            background-color: #edf4fa;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 520px;
+            padding: 40px 36px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(30, 80, 140, 0.12);
+        }
+        h2 {
+            text-align: center;
+            color: #1f4e79;
+            margin-bottom: 32px;
+            font-size: 24px;
+        }
+        .form-item {
+            margin-bottom: 22px;
+        }
+        label {
+            display: block;
+            font-size: 15px;
+            color: #334155;
+            margin-bottom: 8px;
+        }
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: 0.25s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #3b82c4;
+            box-shadow: 0 0 0 3px rgba(59, 130, 196, 0.15);
+        }
+        .btn-wrap {
+            margin: 30px 0 24px;
+        }
+        button {
+            width: 100%;
+            padding: 13px;
+            font-size: 17px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg,#2b7bba,#3b82c4);
+            color: #fff;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+        button:hover {
+            background: linear-gradient(135deg,#23689f,#2b7bba);
+        }
+        #result {
+            min-height: 64px;
+            padding:16px 18px;
+            border-radius: 10px;
+            font-size:16px;
+        }
+        .res-default{
+            background-color:#f0f7fd;
+            border:1px solid #c7e0f4;
+            color:#1e3a5f;
+        }
+        .res-low{
+            background-color:#e6f9e9;
+            border:1px solid #98d8a2;
+            color:#1b6426;
+        }
+        .res-mid{
+            background-color:#fff9e6;
+            border:1px solid #f2d488;
+            color:#805c00;
+        }
+        .res-high{
+            background-color:#fdecec;
+            border:1px solid #f2b2b2;
+            color:#b82626;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>泳池水质风险评估系统</h2>
+
+    <div class="form-item">
+        <label>PH值</label>
+        <input type="number" step="0.01" id="ph" placeholder="请输入PH，示例：7.4">
+    </div>
+
+    <div class="form-item">
+        <label>游离氯(mg/L)</label>
+        <input type="number" step="0.01" id="free_chlorine_mg" placeholder="示例：0.42">
+    </div>
+
+    <div class="form-item">
+        <label>浊度(NTU)</label>
+        <input type="number" step="0.01" id="turbidity_ntu" placeholder="示例：0.22">
+    </div>
+
+    <div class="form-item">
+        <label>水温(℃)</label>
+        <input type="number" step="0.1" id="temp_c" placeholder="示例：27.0">
+    </div>
+
+    <div class="btn-wrap">
+        <button onclick="doPredict()">风险评估</button>
+    </div>
+
+    <div id="result" class="res-default">评估结果将在这里展示</div>
+</div>
+
+<script>
+async function doPredict(){
+    const ph = Number(document.getElementById('ph').value);
+    const free_chlorine_mg = Number(document.getElementById('free_chlorine_mg').value);
+    const turbidity_ntu = Number(document.getElementById('turbidity_ntu').value);
+    const temp_c = Number(document.getElementById('temp_c').value);
+    const resDom = document.getElementById('result');
+    resDom.className = "res-default";
+    resDom.innerText = "正在调用模型进行评估……";
+    try{
+        const resp = await fetch("http://127.0.0.1:8000/predict",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({ph,free_chlorine_mg,turbidity_ntu,temp_c})
+        })
+        const data = await resp.json();
+        resDom.innerText = `风险等级：${data.risk_level}，风险编码：${data.risk_code}`;
+        if(data.risk_code === 0){
+            resDom.className = "res-low";
+        }else if(data.risk_code ===1){
+            resDom.className = "res-mid";
+        }else{
+            resDom.className = "res-high";
+        }
+    }catch(e){
+        resDom.innerText = "请求失败，请确认后端 main_api.py 服务已经启动运行！";
+    }
+}
+</script>
+</body>
+</html>
